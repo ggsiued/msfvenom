@@ -1,14 +1,16 @@
 package org.grammaticalframework.eclipse.ui.wizards;
 
+import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 
 /**
- * This is the first page, for selection of a SPARQL endpoint URL 
- * of the GF query grammar from semantic repository wizard
+ * This is the first page of the GFQueryGrammarFromSemanticRepositoryWizard, 
+ * for selection of a SPARQL endpoint URL and a templates file for the grammar
  * 
+ * @see GFQueryGrammarFromSemanticRepositoryWizard
  * @author Maria Mateva
  */
 public class GFNewQueryGrammarURLAndTemplatePage extends AbstractNewFileWizardPage {
@@ -21,8 +23,8 @@ public class GFNewQueryGrammarURLAndTemplatePage extends AbstractNewFileWizardPa
 		return "Select a SPARQL endpoint URL... ";
 	}
 	
-	protected GFNewQueryGrammarURLAndTemplatePage() {
-		super(getPageName());
+	protected GFNewQueryGrammarURLAndTemplatePage(ISelection selection) {
+		super(getPageName(), getPageDescription(), selection);
 	}
 	
 	@Override
@@ -38,10 +40,10 @@ public class GFNewQueryGrammarURLAndTemplatePage extends AbstractNewFileWizardPa
 		urlLabel.setText("&URL to:");
 		
 		Label templateLabel = new Label(container, SWT.NULL);
-		templateLabel.setText("&Template");
+		templateLabel.setText("&Templates file");
 				
 		initialize(container);
-		System.out.println("Hi, baby, hi!");
+		System.out.println("INITIAL PAGE!");
 
 	}
 
