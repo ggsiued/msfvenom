@@ -15,7 +15,7 @@ import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.runtime.CoreException;
 
 /**
- * 
+ * Wizard for creating a new GF module
  */
 public class GFNewFileWizard extends AbstractNewFileWizard {
 
