@@ -9,9 +9,13 @@
  */
 package org.grammaticalframework.eclipse.treebank;
 
+import java.util.ArrayList;
+
 /**
- * The Class Treebank.
+ * A collection of abstract syntax trees
  */
 public class Treebank {
+	
+	private ArrayList<AbstractSyntaxTree> list;
 
 }
