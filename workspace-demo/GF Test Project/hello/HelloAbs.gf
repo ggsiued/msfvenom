@@ -4,7 +4,7 @@ abstract HelloAbs = AbsCat [Greeting, Recipient] ** {
 	
 	cat Farewell ;
 
-	fun 
+	fun
 		Hello : Recipient -> Greeting ;
 	data
 		Goodbye : Recipient -> Farewell ;
