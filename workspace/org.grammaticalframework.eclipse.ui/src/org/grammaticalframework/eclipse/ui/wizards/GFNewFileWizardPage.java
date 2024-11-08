@@ -1,9 +1,22 @@
 package org.grammaticalframework.eclipse.ui.wizards;
 
+import java.util.ArrayList;
+
 import org.eclipse.core.resources.IContainer;
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.Path;
+import org.eclipse.jface.bindings.keys.KeyStroke;
+import org.eclipse.jface.bindings.keys.ParseException;
+import org.eclipse.jface.fieldassist.ContentProposalAdapter;
+import org.eclipse.jface.fieldassist.ControlDecoration;
+import org.eclipse.jface.fieldassist.FieldDecorationRegistry;
+import org.eclipse.jface.fieldassist.SimpleContentProposalProvider;
+import org.eclipse.jface.fieldassist.TextContentAdapter;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.wizard.WizardPage;
@@ -13,9 +26,11 @@ import org.eclipse.swt.events.ModifyListener;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.events.SelectionListener;
+import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
@@ -35,8 +50,8 @@ public class GFNewFileWizardPage extends WizardPage {
 	private Text containerText;
 	private Text modNameText;
 	private Button modIncompleteButton;
-	private Button modTypeAbstractRadio, modTypeResourceRadio, modTypeInterfaceRadio, modTypeConcreteRadio, modTypeInstanceRadio;
-	private Text modConcreteOfText, modInstanceOfText;
+	private Combo modTypeComboDropDown;
+	private Text modOfText;
 	private Text modExtendsText,modOpensText, modFunctorText, modInstantiatesText;
 
 	private ISelection selection;
@@ -98,61 +113,69 @@ public class GFNewFileWizardPage extends WizardPage {
 		modIncompleteButton.setText("&Incomplete");
 	    modIncompleteButton.setLayoutData(new GridData(SWT.BEGINNING, SWT.TOP, true, false, 3, 1));
 		
-		// Type
-	    modTypeAbstractRadio = new Button(container, SWT.RADIO);
-	    modTypeAbstractRadio.setText("abstract");
-	    modTypeAbstractRadio.setLayoutData(new GridData(SWT.BEGINNING, SWT.TOP, true, false, 3, 1));
-	    
-	    modTypeResourceRadio = new Button(container, SWT.RADIO);
-	    modTypeResourceRadio.setText("resource");
-	    modTypeResourceRadio.setLayoutData(new GridData(SWT.BEGINNING, SWT.TOP, true, false, 3, 1));
-	    
-	    modTypeInterfaceRadio = new Button(container, SWT.RADIO);
-	    modTypeInterfaceRadio.setText("interface");
-	    modTypeInterfaceRadio.setLayoutData(new GridData(SWT.BEGINNING, SWT.TOP, true, false, 3, 1));
-	    
-	    modTypeConcreteRadio = new Button(container, SWT.RADIO);
-	    modTypeConcreteRadio.setText("concrete of");
-	    modTypeConcreteRadio.addSelectionListener(new SelectionListener() {
+	    // Type
+	    modTypeComboDropDown = new Combo(container, SWT.DROP_DOWN | SWT.BORDER | SWT.READ_ONLY);
+	    modTypeComboDropDown.setItems(new String[] {
+    	    "abstract",
+    	    "resource",
+    	    "interface",
+    	    "concrete of",
+    	    "instance of",
+	    });
+	    modTypeComboDropDown.addSelectionListener(new SelectionListener() {
 			public void widgetSelected(SelectionEvent e) {
-				dialogChanged();
+				if (modTypeComboDropDown.getText().equals("concrete of") || modTypeComboDropDown.getText().equals("instance of")) {
+					modOfText.setEnabled(true);
+					dialogChanged();
+				} else {
+					modOfText.setText("");
+					modOfText.setEnabled(false);
+				}
 			}
 			public void widgetDefaultSelected(SelectionEvent e) {
-				dialogChanged();
+				widgetSelected(e);
 			}
 		});
-		modConcreteOfText = new Text(container, SWT.BORDER | SWT.SINGLE);
-		modConcreteOfText.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-		modConcreteOfText.addModifyListener(new ModifyListener() {
-			public void modifyText(ModifyEvent e) {
-				deselectRadios();
-				modTypeConcreteRadio.setSelection(true);
-				dialogChanged();
-			}
-		});
-		new Label(container, SWT.NULL); // Skip cell!
 	    
-	    modTypeInstanceRadio = new Button(container, SWT.RADIO);
-	    modTypeInstanceRadio.setText("instance of");
-	    modTypeInstanceRadio.addSelectionListener(new SelectionListener() {
-			public void widgetSelected(SelectionEvent e) {
-				dialogChanged();
-			}
-			public void widgetDefaultSelected(SelectionEvent e) {
-				dialogChanged();
-			}
-		});
-		modInstanceOfText = new Text(container, SWT.BORDER | SWT.SINGLE);
-		modInstanceOfText.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
-		modInstanceOfText.addModifyListener(new ModifyListener() {
-			public void modifyText(ModifyEvent e) {
-				deselectRadios();
-				modTypeInstanceRadio.setSelection(true);
-				dialogChanged();
-			}
-		});
-		new Label(container, SWT.NULL); // Skip cell
+	    
+	    // Ref: http://www.vogella.de/articles/EclipseRCP/article.html#fieldassist
+		modOfText = new Text(container, SWT.BORDER | SWT.SINGLE);
+		modOfText.setLayoutData(new GridData(SWT.FILL, SWT.TOP, true, false));
+
+	    // Get suggestions...
+		ArrayList<String> suggestions = getFileList();
+		KeyStroke keystroke = null;
+		try {
+			keystroke = KeyStroke.getInstance("Ctrl+Space");
+		} catch (ParseException _) {
+		}		
+		@SuppressWarnings("unused")
+		ContentProposalAdapter adapter = new ContentProposalAdapter(
+				modOfText,
+				new TextContentAdapter(),
+				new SimpleContentProposalProvider(suggestions.toArray(new String[]{})),
+				keystroke, null);
+
+		// Create the decoration for the text UI component
+		final ControlDecoration deco = new ControlDecoration(modOfText, SWT.TOP | SWT.RIGHT);
+		Image image = FieldDecorationRegistry.getDefault()
+				.getFieldDecoration(FieldDecorationRegistry.DEC_CONTENT_PROPOSAL)
+				.getImage();
+		deco.setDescriptionText("Use Ctrl+Space to see possible values");
+			deco.setImage(image);
 		
+		modOfText.addModifyListener(new ModifyListener() {
+			public void modifyText(ModifyEvent e) {
+				dialogChanged();
+			}
+		});
+
+		// Init
+		modTypeComboDropDown.select(0);
+	    modOfText.setEnabled(false);
+		
+		new Label(container, SWT.NULL); // Skip cell!
+
 		// Extends
 		new Label(container, SWT.NULL).setText("&Extends:");
 		modExtendsText = new Text(container, SWT.BORDER | SWT.SINGLE);
@@ -198,34 +221,48 @@ public class GFNewFileWizardPage extends WizardPage {
 		initialize();
 		setControl(container);
 	}
-
-	protected void deselectRadios() {
-		modTypeAbstractRadio.setSelection(false);
-		modTypeResourceRadio.setSelection(false);
-		modTypeInterfaceRadio.setSelection(false);
-		modTypeConcreteRadio.setSelection(false);
-		modTypeInstanceRadio.setSelection(false);
+	
+	/**
+	 * Recursively find all files in the workspace, in a flat list to be used as suggestions
+	 * @return
+	 */
+	private ArrayList<String> getFileList() {
+		ArrayList<String> suggestions = new ArrayList<String>();
+		IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
+		traverseFileList(root, suggestions);
+		return suggestions;
 	}
-
-	protected String getModInstanceOf() {
-		return modInstanceOfText.getText();
+	private void traverseFileList(IResource resource, ArrayList<String> suggestions) {
+		if (resource instanceof IFile) {
+			IFile file = (IFile)resource;
+			if (file.getFileExtension().equalsIgnoreCase("gf")) {
+				suggestions.add( resource.getName().substring(0, resource.getName().length()-3) );
+			}
+		} else if (resource instanceof IContainer) {
+			try {
+				for (IResource member : ((IContainer)resource).members()) {
+					traverseFileList(member, suggestions);
+				}
+			} catch (CoreException e) {
+				// No problem
+			}
+		}
 	}
 	
-	protected String getModConcreteOf() {
-		return modConcreteOfText.getText();
-	}
 
 	protected Boolean getModIsIncomplete() {
 		return modIncompleteButton.getSelection();
 	}
 	
 	protected String getModuleType() {
-		if (modTypeAbstractRadio.getSelection()) return "abstract";
-		if (modTypeResourceRadio.getSelection()) return "resource";
-		if (modTypeInterfaceRadio.getSelection()) return "interface";
-		if (modTypeConcreteRadio.getSelection()) return "concrete";
-		if (modTypeInstanceRadio.getSelection()) return "instance";
-		return null;
+		if (modTypeComboDropDown.getText().endsWith("of"))
+			return modTypeComboDropDown.getText().substring(0, 8); // concrete & instance both 8 chars long
+		else
+			return modTypeComboDropDown.getText();
+	}
+	
+	protected String getModOf() {
+		return modOfText.getText();
 	}
 
 	protected String getModuleExtends() {
@@ -325,11 +362,11 @@ public class GFNewFileWizardPage extends WizardPage {
 		}
 
 		// Concrete / Instance of
-		if (modTypeConcreteRadio.getSelection() && getModConcreteOf().isEmpty()) {
+		if (modTypeComboDropDown.getText().equals("concrete of") && getModOf().isEmpty()) {
 			updateStatus("Concrete of ... must be specified");
 			return;
 		}
-		if (modTypeInstanceRadio.getSelection() && getModInstanceOf().isEmpty()) {
+		if (modTypeComboDropDown.getText().equals("instance of") && getModOf().isEmpty()) {
 			updateStatus("Instance of ... must be specified");
 			return;
 		}
