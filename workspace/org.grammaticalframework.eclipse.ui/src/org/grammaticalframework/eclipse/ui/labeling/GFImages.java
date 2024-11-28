@@ -1,3 +1,12 @@
+/**
+ * GF Eclipse Plugin
+ * http://www.grammaticalframework.org/eclipse/
+ * John J. Camilleri, 2011
+ * 
+ * The research leading to these results has received funding from the
+ * European Union's Seventh Framework Programme (FP7/2007-2013) under
+ * grant agreement n° FP7-ICT-247914.
+ */
 package org.grammaticalframework.eclipse.ui.labeling;
 
 import org.eclipse.swt.graphics.Image;
@@ -6,6 +15,7 @@ import org.grammaticalframework.eclipse.gF.ModDef;
 
 import com.google.inject.Inject;
 
+// TODO: Auto-generated Javadoc
 /**
  * Refer: org.eclipse.xtext.xtend2.ui.labeling.Xtend2Images
  * URL: http://git.eclipse.org/c/tmf/org.eclipse.xtext.git/tree/plugins/org.eclipse.xtext.xtend2.ui/src/org/eclipse/xtext/xtend2/ui/labeling/Xtend2Images.java?id=v2.0.1
@@ -15,18 +25,39 @@ import com.google.inject.Inject;
 
 public class GFImages {
 
+	/**
+	 * The image helper.
+	 */
 	@Inject
 	private IImageHelper imageHelper;
 	
 	/* --------- */
 	
+	/**
+	 * Logo.
+	 *
+	 * @return the image
+	 */
 	public Image logo() {
 		return imageHelper.getImage("gf-logo.png");
 	}
 	
+	/**
+	 * For module.
+	 *
+	 * @param module the module
+	 * @return the image
+	 */
 	public Image forModule(ModDef module) {
 		return imageHelper.getImage( filenameForModule(module) );
 	}
+	
+	/**
+	 * Filename for module.
+	 *
+	 * @param module the module
+	 * @return the string
+	 */
 	public String filenameForModule(ModDef module) {
 		if (module.getType().isAbstract()) {
 			return "module-abstract.png";
@@ -58,34 +89,74 @@ public class GFImages {
 		}
 	}
 	
+	/**
+	 * For open.
+	 *
+	 * @return the image
+	 */
 	public Image forOpen() {
 		return imageHelper.getImage("module-open.gif");
 	}
 	
+	/**
+	 * For extend.
+	 *
+	 * @return the image
+	 */
 	public Image forExtend() {
 		return imageHelper.getImage("module-extend.gif");
 	}
 
+	/**
+	 * For instantiate.
+	 *
+	 * @return the image
+	 */
 	public Image forInstantiate() {
 		return imageHelper.getImage("module-instance.gif");
 	}
 	
+	/**
+	 * For functor.
+	 *
+	 * @return the image
+	 */
 	public Image forFunctor() {
 		return imageHelper.getImage("module-functor.gif");
 	}
 
+	/**
+	 * For extend include.
+	 *
+	 * @return the image
+	 */
 	public Image forExtendInclude() {
 		return imageHelper.getImage("extend-include.png");
 	}
 
+	/**
+	 * For extend exclude.
+	 *
+	 * @return the image
+	 */
 	public Image forExtendExclude() {
 		return imageHelper.getImage("extend-exclude.png");
 	}
 
+	/**
+	 * For flag.
+	 *
+	 * @return the image
+	 */
 	public Image forFlag() {
 		return imageHelper.getImage("flag.png");
 	}
 
+	/**
+	 * For param.
+	 *
+	 * @return the image
+	 */
 	public Image forParam() {
 		return imageHelper.getImage("parameter.gif");
 	}
