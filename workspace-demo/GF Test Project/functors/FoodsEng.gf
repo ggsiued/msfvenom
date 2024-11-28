@@ -6,5 +6,5 @@ concrete FoodsEng of Foods = FoodsI - [Pizza] with
 	open SyntaxEng, ParadigmsEng in {
 
 	lin
-		Pizza = mkCN (mkA "Italian") (mkN "pie") ;
+		Pizza = mkCN (mkA "Italian") (mkN "pies") ;
 }

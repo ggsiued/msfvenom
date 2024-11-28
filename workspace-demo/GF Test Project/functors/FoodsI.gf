@@ -28,4 +28,4 @@ incomplete concrete FoodsI of Foods =
 		Expensive = mkAP expensive_A ;
 		Delicious = mkAP delicious_A ;
 		Boring = mkAP boring_A ;
-}
+} ;
