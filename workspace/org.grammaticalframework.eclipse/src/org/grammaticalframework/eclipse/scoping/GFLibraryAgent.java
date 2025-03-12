@@ -139,7 +139,8 @@ public class GFLibraryAgent {
 
 //		IResourceDescriptions irds = provider.getResourceDescriptions(context);
 		
-		URI uri = URI.createFileURI(filePath);
+//		URI uri = URI.createFileURI(filePath);
+		URI uri = context.getURI(); // always supply a valid URi
 		uri = uri.appendFragment("//");
 		eObject.eSetProxyURI(uri);
 
