@@ -3,5 +3,5 @@ resource ResEng = {
 	
 	param
 		Gender = Masc | Fem ; 
---		Param = Const1 | Const2 ;
+		Param = Const1 | Const2 ;
 }
