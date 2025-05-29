@@ -26,6 +26,7 @@ public class TagEntry {
 	 * Record fields
 	 */
 	private String ident, type, qualifier, alias, file, args;
+	private String moduleName;
 	private Integer lineFrom, lineTo;
 	private Boolean isIndirect;
 	
@@ -45,6 +46,7 @@ public class TagEntry {
 			this.alias = elements[3];
 		} else {
 			parseFileAndLineNumbers(elements[2]);
+			this.qualifier = this.moduleName;
 			this.args = elements[3];
 		}
 	}
@@ -56,6 +58,15 @@ public class TagEntry {
 	private void parseFileAndLineNumbers(String s) {
 		int ix = s.lastIndexOf(':');
 		this.file = (ix > 0) ? s.substring(0, ix) : s;
+		
+		try {
+			int ixModName1 = this.file.lastIndexOf(java.io.File.separatorChar);
+			int ixModName2 = this.file.lastIndexOf('.');
+			this.moduleName = this.file.substring(ixModName1+1, ixModName2);
+		} catch (Exception _) {
+			this.moduleName = "";
+		}
+		
 		String lineStr = s.substring(ix+1);
 		int rangeIx = lineStr.indexOf('-');
 		try {
@@ -111,6 +122,10 @@ public class TagEntry {
 	}
 	public Boolean getIsInDirect() {
 		return isIndirect;
+	}
+
+	public String getQualifiedName() {
+		return this.qualifier + "." + this.ident;
 	}
 
 	/**
