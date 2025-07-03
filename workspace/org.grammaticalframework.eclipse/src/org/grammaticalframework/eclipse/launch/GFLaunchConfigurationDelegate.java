@@ -8,30 +8,31 @@
  * grant agreement n° FP7-ICT-247914.
  */
 package org.grammaticalframework.eclipse.launch;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 import org.apache.log4j.Logger;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.debug.core.DebugPlugin;
 import org.eclipse.debug.core.ILaunch;
 import org.eclipse.debug.core.ILaunchConfiguration;
+import org.eclipse.debug.core.IStreamListener;
+import org.eclipse.debug.core.model.IProcess;
+import org.eclipse.debug.core.model.IStreamMonitor;
 import org.eclipse.debug.core.model.LaunchConfigurationDelegate;
 import org.grammaticalframework.eclipse.GFPreferences;
 
 
-// TODO: Auto-generated Javadoc
 /**
- * The Class GFLaunchConfigurationDelegate.
+ * Launch Configuration Delegate
  */
 public class GFLaunchConfigurationDelegate extends LaunchConfigurationDelegate {
 
 	/**
-	 * The Constant log.
+	 * Logger
 	 */
 	private static final Logger log = Logger.getLogger(GFLaunchConfigurationDelegate.class);
 
@@ -43,24 +44,25 @@ public class GFLaunchConfigurationDelegate extends LaunchConfigurationDelegate {
 
 		// Look here for some hints:
 		// http://code.google.com/p/goclipse/source/browse/trunk/goclipse-n/src/com/googlecode/goclipse/debug/LaunchConfigurationDelegate.java?r=64
-		
-		String gfPath = GFPreferences.getRuntimePath();
-		String wdir = configuration.getAttribute(IGFLaunchConfigConstants.WORKING_DIR, (String)null);
-		String options = configuration.getAttribute(IGFLaunchConfigConstants.OPTIONS, (String)null);
-		String files = configuration.getAttribute(IGFLaunchConfigConstants.FILENAMES, (String)null);
-		if (gfPath == null || gfPath.trim().isEmpty()) {
+		String opt_GFPath = GFPreferences.getRuntimePath();
+		String opt_WorkingDir = configuration.getAttribute(IGFLaunchConfigConstants.WORKING_DIR, (String)null);
+		String opt_Options = configuration.getAttribute(IGFLaunchConfigConstants.OPTIONS, (String)null);
+		Boolean opt_Interactive = configuration.getAttribute(IGFLaunchConfigConstants.INTERACTIVE_MODE, false);
+		String opt_Files = configuration.getAttribute(IGFLaunchConfigConstants.FILENAMES, (String)null);
+		if (opt_GFPath == null || opt_GFPath.trim().isEmpty()) {
 			log.error("Cannot start launch: GF path not specified.");
 			return;
 		}
-		if (files == null || files.trim().isEmpty()) {
+		if (opt_Files == null || opt_Files.trim().isEmpty()) {
 			log.error("Cannot start launch: No filenames specified.");
 			return;
 		}
 		ArrayList<String> command = new ArrayList<String>();
-		command.add(gfPath);
-//		command.add("--batch");
-		command.addAll( Arrays.asList(options.split("\\s")) );
-		command.addAll( Arrays.asList(files.split("\\s")) );
+		command.add(opt_GFPath);
+		if (!opt_Interactive)
+			command.add("--batch");
+		command.addAll( Arrays.asList(opt_Options.split("\\s")) );
+		command.addAll( Arrays.asList(opt_Files.split("\\s")) );
 		
 		try {
 			StringBuilder sb = new StringBuilder();
@@ -72,19 +74,20 @@ public class GFLaunchConfigurationDelegate extends LaunchConfigurationDelegate {
 		    log.info(sb.toString());
 		    		
 			ProcessBuilder b = new ProcessBuilder(command);
-			b.directory(new File(wdir));
+			b.directory(new File(opt_WorkingDir));
 			b.redirectErrorStream(true);
 			Process process = b.start();
-		    
-			BufferedReader processOutput = new BufferedReader(new InputStreamReader(process.getInputStream()));
-			String ls_str;
-			while ((ls_str = processOutput.readLine()) != null) {
-				log.debug(ls_str);
-			}
 			
-			processOutput.close();
+			// Hook up the streams
+			IProcess iProcess = DebugPlugin.newProcess(launch, process, "gf");
+			iProcess.getStreamsProxy().getOutputStreamMonitor().addListener(new IStreamListener() {
+				public void streamAppended(String text, IStreamMonitor monitor) {
+					log.debug(text);
+//					GFConsoleDelegate.write(text);
+				}
+			});
+			
 			process.waitFor();
-			
 		} catch (IOException e) {
 			log.error("Error: " + e.getMessage());
 		} catch (InterruptedException e) {
