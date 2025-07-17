@@ -1,20 +1,20 @@
 package org.grammaticalframework.eclipse.scoping;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Iterator;
 import java.util.Map;
 
-import org.eclipse.emf.common.util.TreeIterator;
-import org.eclipse.emf.ecore.EObject;
-import org.eclipse.emf.ecore.resource.Resource;
+import org.apache.log4j.Logger;
 import org.eclipse.xtext.naming.IQualifiedNameConverter;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.EObjectDescription;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.resource.IResourceDescription;
+import org.eclipse.xtext.resource.IResourceDescriptions;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.scoping.impl.AbstractScope;
-import org.grammaticalframework.eclipse.gF.Ident;
-
+import org.grammaticalframework.eclipse.gF.GFPackage;
 import com.google.inject.Inject;
 
 public class GFTagBasedScope extends AbstractScope {
@@ -26,11 +26,9 @@ public class GFTagBasedScope extends AbstractScope {
 	private IQualifiedNameConverter converter = new IQualifiedNameConverter.DefaultImpl();
 
 	/**
-	 * The library agent.
+	 * The logger
 	 */
-	@Inject
-	private GFLibraryAgent libAgent = new GFLibraryAgent();
-	
+	private static final Logger log = Logger.getLogger(GFTagBasedGlobalScopeProvider.class);
 
 	/**
 	 * The name of the module this scope represents
@@ -65,25 +63,44 @@ public class GFTagBasedScope extends AbstractScope {
 		moduleName = resourceDescription.getURI().lastSegment().substring(0, resourceDescription.getURI().lastSegment().lastIndexOf('.'));
 		descriptions = new ArrayList<IEObjectDescription>();
 		for (IEObjectDescription desc : resourceDescription.getExportedObjects()) {
-//			this.descriptions.add(desc);
-			
-			// Strip off qualified bit of name
-			QualifiedName newName = desc.getQualifiedName().skipFirst(1);
+			QualifiedName newName = getUnQualifiedName(desc.getQualifiedName()); // Strip off qualified bit of name (maybe)
 			descriptions.add(EObjectDescription.create(newName, desc.getEObjectOrProxy()));
 		}
 	}
 	
-	public void addTag(Resource context, TagEntry tag) {
-		QualifiedName fullyQualifiedName = converter.toQualifiedName(tag.ident);
-		QualifiedName unQualifiedName = fullyQualifiedName.skipFirst(1);
-		
-		EObject eObject = libAgent.findEObjectInFile(context, tag.file, unQualifiedName.toString());
-		if (eObject == null)
-			return;
-		
-		Map<String, String> userData = tag.getProperties();
-		IEObjectDescription eObjectDescription = new EObjectDescription(unQualifiedName, eObject, userData);
-		descriptions.add(eObjectDescription);
+	/**
+	 * Add the collection of tags to the scope. The resource descriptions are used for looking up the corresponding EObjects
+	 * 
+	 * @param resourceDescriptions
+	 * @param tags
+	 */
+	public void addTags(IResourceDescriptions resourceDescriptions, Collection<TagEntry> tags) {
+		for (TagEntry tag : tags) {
+			try {
+//				QualifiedName fullyQualifiedName = converter.toQualifiedName(tag.getQualifiedName());
+				QualifiedName trueQualifiedName = converter.toQualifiedName(tag.getTrueQualifiedName());
+				QualifiedName unQualifiedName = getUnQualifiedName(trueQualifiedName);
+				Map<String, String> userData = tag.getProperties();
+				Iterable<IEObjectDescription> matchingEObjects = resourceDescriptions.getExportedObjects(GFPackage.Literals.IDENT, trueQualifiedName, false);
+				Iterator<IEObjectDescription> iter = matchingEObjects.iterator();
+				// This just always chooses first occurance... is that bad?
+				if (iter.hasNext()) {
+					// Duplicate the object description, so that we can edit the qualified name and add the user data
+					IEObjectDescription eObjectDescription = iter.next();
+					IEObjectDescription eObjectDescription2 = new EObjectDescription(unQualifiedName, eObjectDescription.getEObjectOrProxy(), userData);
+					descriptions.add(eObjectDescription2);
+				} else {
+					log.debug("No EObject found for " + tag.getQualifiedName());
+				}
+			} catch (IllegalStateException _) {
+				// Sometimes happens when you save during a build/validation, etc. Qisu ma ġara xejn. 
+			}
+		}
+	}
+	
+
+	private QualifiedName getUnQualifiedName(QualifiedName qn) {
+		return qn.skipFirst(qn.getSegmentCount()-1);
 	}
 	
 	@Override
