@@ -8,9 +8,9 @@ oper
   CCl = {s : SyntaxEng.S; ty : ClType};
 
 lincat
-  NP = SyntaxEng.NP;
+  NP = SyntaxEng.NP;  
 
-  Act     = VP;
+  Act     = VP; 
   Clause  = CCl;
   ClauseO = {vp : VP; cl : CCl};
   ClauseP = VP;
